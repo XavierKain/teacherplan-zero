@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeacherPlan Zero — Lesson Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    *{font-family:'Nunito',sans-serif;}
+    :root{
+      --primary:#6C63FF;--pl:#EEF2FF;--yellow:#FFD166;
+      --accent:#F97316;--success:#10B981;--danger:#EF4444;
+      --bg:#F5F4FF;--text:#1E1B4B;--muted:#6B7280;--border:#E0E7FF;
+    }
+    body{background:var(--bg);color:var(--text);}
+    .clay{background:#fff;border:3px solid rgba(108,99,255,.18);border-radius:20px;box-shadow:4px 4px 0 rgba(108,99,255,.15),inset 0 1px 0 rgba(255,255,255,.9);transition:all .2s;}
+    .clay:hover{box-shadow:6px 6px 0 rgba(108,99,255,.22),inset 0 1px 0 rgba(255,255,255,.9);transform:translateY(-1px);}
+    .clay-y{background:#FFF9ED;border:3px solid rgba(255,209,102,.4);border-radius:16px;box-shadow:3px 3px 0 rgba(255,209,102,.4);}
+    .btn-p{background:var(--primary);color:#fff;border:3px solid rgba(0,0,0,.15);border-radius:14px;padding:10px 22px;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.2);transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+    .btn-p:hover{transform:translateY(-2px);box-shadow:5px 5px 0 rgba(0,0,0,.2);}
+    .btn-p:active{transform:none;box-shadow:1px 1px 0 rgba(0,0,0,.2);}
+    .btn-g{background:transparent;border:2px solid var(--border);border-radius:12px;padding:8px 16px;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+    .btn-g:hover{background:var(--pl);border-color:var(--primary);color:var(--primary);}
+    .btn-d{background:#FEF2F2;color:var(--danger);border:2px solid #FECACA;border-radius:10px;padding:6px 12px;font-weight:600;cursor:pointer;transition:all .15s;}
+    .btn-d:hover{background:var(--danger);color:#fff;}
+    input,select,textarea{border:2px solid var(--border);border-radius:12px;padding:10px 14px;width:100%;font-family:'Nunito',sans-serif;font-size:.95rem;transition:border-color .2s,box-shadow .2s;background:#fff;}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(108,99,255,.15);}
+    label{font-weight:600;font-size:.88rem;display:block;margin-bottom:4px;}
+    .lb{background:#fff;border:2.5px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:10px;cursor:grab;transition:all .2s;box-shadow:2px 2px 0 rgba(108,99,255,.1);}
+    .lb:hover{border-color:var(--primary);box-shadow:3px 3px 0 rgba(108,99,255,.2);}
+    .lb.sortable-ghost{opacity:.4;background:var(--pl);}
+    .lb.sortable-drag{cursor:grabbing;box-shadow:8px 8px 0 rgba(108,99,255,.3);transform:rotate(1deg);}
+    .handle{cursor:grab;color:var(--muted);}
+    .bi{border-left:4px solid #6C63FF;}.ba{border-left:4px solid #10B981;}
+    .bd{border-left:4px solid #D97706;}.be{border-left:4px solid #F97316;}
+    .bh{border-left:4px solid #EF4444;}
+    .wk-col{border:2px solid var(--border);border-radius:14px;overflow:hidden;min-height:200px;}
+    .wk-hd{background:var(--primary);color:#fff;padding:8px 12px;font-weight:700;font-size:.85rem;}
+    .wk-sl{padding:6px 8px;margin:4px;background:var(--pl);border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;border:1.5px solid rgba(108,99,255,.2);}
+    .wk-sl:hover{background:var(--primary);color:#fff;}
+    .tab-b{padding:8px 18px;border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;transition:all .2s;border:none;background:transparent;color:var(--muted);}
+    .tab-b.on{background:var(--primary);color:#fff;box-shadow:2px 2px 0 rgba(0,0,0,.15);}
+    .tab-b:hover:not(.on){background:var(--pl);color:var(--primary);}
+    .bdg{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.75rem;font-weight:700;}
+    .bdg-p{background:var(--pl);color:var(--primary);}
+    .bdg-y{background:#FFF9C4;color:#92400E;}
+    .bdg-g{background:#D1FAE5;color:#065F46;}
+    .bdg-o{background:#FFF7ED;color:#9A3412;}
+    .bdg-r{background:#FEF2F2;color:#991B1B;}
+    .toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;font-size:.9rem;z-index:9999;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;}
+    .toast.on{transform:translateY(0);opacity:1;}
+    #pdft{display:none;}
+    .bn{display:none;}.bn.on{display:block;}
+    @media(max-width:900px){.sidebar{width:100%!important;min-width:unset!important;}.ml{flex-direction:column!important;}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;}}
+    ::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+  </style>
+</head>
+<body class="min-h-screen">
+<div class="toast" id="toast"></div>
+
+<!-- PDF Template -->
+<div id="pdft" style="font-family:'Nunito',sans-serif;padding:40px;color:#1E1B4B;max-width:800px;margin:0 auto;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;border-bottom:3px solid #6C63FF;padding-bottom:16px;">
+    <div><div style="font-size:.78rem;font-weight:700;color:#6C63FF;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">Lesson Plan</div>
+    <h1 id="pt" style="font-size:1.8rem;font-weight:900;margin:0;"></h1></div>
+    <div style="text-align:right;font-size:.85rem;color:#6B7280;"><div id="psub"></div><div id="pgrd"></div><div id="pdur"></div></div>
+  </div>
+  <div style="margin-bottom:20px;padding:12px 16px;background:#EEF2FF;border-radius:10px;">
+    <div style="font-weight:800;font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:#6C63FF;margin-bottom:4px;">Learning Objectives</div>
+    <div id="pobj"></div></div>
+  <div id="pblks"></div>
+  <div style="margin-top:20px;padding:12px 16px;background:#FFF9ED;border-radius:10px;">
+    <div style="font-weight:800;font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:#92400E;margin-bottom:4px;">Standards / Notes</div>
+    <div id="pstd"></div></div>
+  <div style="margin-top:30px;text-align:center;font-size:.75rem;color:#9CA3AF;">Generated with TeacherPlan Zero · teacherplanzero.com</div>
+</div>
+
+<!-- Header -->
+<header style="background:#fff;border-bottom:2px solid var(--border);position:sticky;top:0;z-index:100;">
+  <div style="max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:38px;height:38px;background:var(--primary);border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 rgba(0,0,0,.2);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </div>
+      <span style="font-weight:900;font-size:1.15rem;">TeacherPlan <span style="color:var(--primary);">Zero</span></span>
+    </div>
+    <div style="display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px;margin-left:auto;">
+      <button class="tab-b on" onclick="sw('builder')" id="tab-builder">📝 Builder</button>
+      <button class="tab-b" onclick="sw('week')" id="tab-week">📅 Week View</button>
+      <button class="tab-b" onclick="sw('saved')" id="tab-saved">💾 Saved</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-g" onclick="xpdf()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>PDF
+      </button>
+      <button class="btn-p" onclick="sav()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Save
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Builder -->
+<div id="view-builder" style="max-width:1280px;margin:0 auto;padding:24px 16px;">
+  <div class="ml" style="display:flex;gap:20px;">
+    <div class="sidebar" style="width:280px;min-width:260px;flex-shrink:0;">
+      <div class="clay" style="padding:20px;margin-bottom:16px;">
+        <h3 style="font-size:1rem;font-weight:800;margin-bottom:14px;color:var(--primary);">📌 Lesson Info</h3>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div><label>Lesson Title</label><input type="text" id="lt" placeholder="e.g. Introduction to Fractions"/></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div><label>Subject</label><select id="ls"><option>Math</option><option>Reading / ELA</option><option>Science</option><option>History</option><option>Art</option><option>PE</option><option>Other</option></select></div>
+            <div><label>Grade</label><select id="lg"><option>K</option><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option><option>5th</option><option>6th</option><option>7th</option><option>8th</option><option>9th</option><option>10th</option></select></div>
+          </div>
+          <div><label>Duration (min)</label><input type="number" id="ld" value="60" min="10" max="300"/></div>
+          <div><label>Objectives</label><textarea id="lo" rows="2" placeholder="Students will be able to…"></textarea></div>
+          <div><label>Standards</label><textarea id="lss" rows="2" placeholder="CCSS, NGSS, etc."></textarea></div>
+        </div>
+      </div>
+      <div class="clay" style="padding:20px;margin-bottom:16px;">
+        <h3 style="font-size:1rem;font-weight:800;margin-bottom:12px;color:var(--primary);">⚡ Quick Templates</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn-g" style="justify-content:flex-start;width:100%;" onclick="ltpl('math')">🔢 Math — Problem Solving</button>
+          <button class="btn-g" style="justify-content:flex-start;width:100%;" onclick="ltpl('reading')">📖 Reading — Comprehension</button>
+          <button class="btn-g" style="justify-content:flex-start;width:100%;" onclick="ltpl('science')">🔬 Science — Inquiry</button>
+          <button class="btn-g" style="justify-content:flex-start;width:100%;" onclick="ltpl('history')">🏛️ History — Discussion</button>
+        </div>
+      </div>
+      <div class="clay" style="padding:20px;">
+        <h3 style="font-size:1rem;font-weight:800;margin-bottom:12px;color:var(--primary);">➕ Add Block</h3>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button class="btn-g" style="justify-content:flex-start;width:100%;" onclick="ab('Introduction')">🟣 Introduction</button>
+          <button class="btn-g" style="justify-content:flex-start;width:100%;" onclick="ab('Activity')">🟢 Activity</button>
+          <button class="btn-g" style="justify-content:flex-start;width:100%;" onclick="ab('Discussion')">🟡 Discussion</button>
+          <button class="btn-g" style="justify-content:flex-start;width:100%;" onclick="ab('Assessment')">🟠 Assessment</button>
+          <button class="btn-g" style="justify-content:flex-start;width:100%;" onclick="ab('Homework')">🔴 Homework</button>
+        </div>
+      </div>
+    </div>
+    <div style="flex:1;min-width:0;">
+      <div class="clay-y" style="padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <div><div style="font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;">Total Planned</div>
+        <div style="font-size:1.5rem;font-weight:900;" id="tt">0 min</div></div>
+        <div style="flex:1;background:#F3F4F6;border-radius:99px;height:10px;overflow:hidden;">
+          <div id="tb" style="height:100%;background:var(--primary);border-radius:99px;transition:width .4s;width:0%;"></div>
+        </div>
+        <div style="font-size:.85rem;font-weight:700;" id="tr">60 min left</div>
+      </div>
+      <div id="bl"></div>
+      <div id="es" style="text-align:center;padding:60px 20px;color:var(--muted);">
+        <div style="font-size:3rem;margin-bottom:12px;">✏️</div>
+        <div style="font-weight:700;font-size:1.1rem;margin-bottom:6px;">Your canvas is empty</div>
+        <div style="font-size:.9rem;">Pick a template or add blocks from the left panel.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Week View -->
+<div id="view-week" style="display:none;max-width:1280px;margin:0 auto;padding:24px 16px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+    <h2 style="font-size:1.3rem;font-weight:900;">📅 Weekly Planner</h2>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn-g" onclick="pw()">← Prev</button>
+      <span id="wl" style="font-weight:700;font-size:.9rem;"></span>
+      <button class="btn-g" onclick="nw()">Next →</button>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;" id="wg"></div>
+  <div style="margin-top:16px;padding:14px 18px;background:#fff;border-radius:12px;border:2px solid var(--border);font-size:.85rem;color:var(--muted);font-weight:600;">
+    💡 Click a lesson slot to open it. Use the dropdown to assign saved lessons to days.
+  </div>
+</div>
+
+<!-- Saved -->
+<div id="view-saved" style="display:none;max-width:1280px;margin:0 auto;padding:24px 16px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <h2 style="font-size:1.3rem;font-weight:900;">💾 Saved Lessons</h2>
+    <button class="btn-p" onclick="nl();sw('builder');">+ New Lesson</button>
+  </div>
+  <div id="sl"></div>
+</div>
+
+<script>
+let B=[],SL=JSON.parse(localStorage.getItem('tp_l')||'[]'),WA=JSON.parse(localStorage.getItem('tp_w')||'{}'),WO=0,CID=null,SI=null;
+
+const BC={
+  Introduction:{c:'bi',b:'bdg-p',i:'🟣',d:10},Activity:{c:'ba',b:'bdg-g',i:'🟢',d:20},
+  Discussion:{c:'bd',b:'bdg-y',i:'🟡',d:15},Assessment:{c:'be',b:'bdg-o',i:'🟠',d:10},Homework:{c:'bh',b:'bdg-r',i:'🔴',d:5}
+};
+
+const TP={
+  math:{title:'Introduction to Fractions',subject:'Math',grade:'4th',duration:60,
+    objectives:'Students will identify and compare fractions with unlike denominators.',standards:'CCSS.MATH.CONTENT.4.NF.A.1',
+    blocks:[{type:'Introduction',title:'Warm-Up Review',duration:8,notes:'Quick mental math. "What is half of 10? Half of 20?"'},
+      {type:'Introduction',title:'Fraction Hook — Pizza Visual',duration:7,notes:'Show pizza image. "How do we share fairly?"'},
+      {type:'Activity',title:'Fraction Tiles Hands-On',duration:15,notes:'Groups build equivalent fractions with tiles.'},
+      {type:'Discussion',title:'Gallery Walk & Share',duration:10,notes:'Each group shares one discovery. Record on board.'},
+      {type:'Activity',title:'Guided Practice',duration:12,notes:'Compare fractions using <, =, >. First 6 together.'},
+      {type:'Assessment',title:'Exit Ticket',duration:5,notes:'"Write two fractions equivalent to 1/2."'},
+      {type:'Homework',title:'Fraction Practice p.48',duration:3,notes:'#1-10. Challenge: design a fraction pizza.'}]},
+  reading:{title:'Main Idea & Supporting Details',subject:'Reading / ELA',grade:'3rd',duration:50,
+    objectives:'Students will identify main idea and supporting details in non-fiction text.',standards:'CCSS.ELA-LITERACY.RI.3.2',
+    blocks:[{type:'Introduction',title:'Vocabulary Preview',duration:8,notes:'Pre-teach 3 key words. Use context clue strategy.'},
+      {type:'Introduction',title:'Purpose Setting',duration:5,notes:'"As we read: What is the author\'s main message?"'},
+      {type:'Activity',title:'Shared Reading',duration:12,notes:'Read passage together. Think aloud at key paragraphs.'},
+      {type:'Discussion',title:'Turn & Talk',duration:8,notes:'"Tell your partner: main idea? 3 supporting details?"'},
+      {type:'Activity',title:'Graphic Organizer',duration:12,notes:'Fill in main idea + 3 details independently.'},
+      {type:'Assessment',title:'Share Out & Check',duration:5,notes:'Cold-call 3 students. Correct misconceptions.'}]},
+  science:{title:'States of Matter — Inquiry Lab',subject:'Science',grade:'5th',duration:60,
+    objectives:'Students will observe and describe properties of solids, liquids, and gases.',standards:'NGSS 2-PS1-1',
+    blocks:[{type:'Introduction',title:'Phenomenon Hook',duration:10,notes:'Ice cube under lamp. "What do you notice? Wonder?"'},
+      {type:'Discussion',title:'K-W-L Chart',duration:8,notes:'Build class K-W-L. Record student ideas.'},
+      {type:'Activity',title:'Matter Stations Lab',duration:20,notes:'4 stations: ice, water, steam, balloon. Record observations.'},
+      {type:'Discussion',title:'Data Share',duration:8,notes:'"What did all solids have in common?"'},
+      {type:'Assessment',title:'Claim-Evidence-Reasoning',duration:10,notes:'Write one CER about matter changing states.'},
+      {type:'Homework',title:'Matter Hunt at Home',duration:4,notes:'Find 2 examples of each state. Draw and label.'}]},
+  history:{title:'Causes of the American Revolution',subject:'History',grade:'8th',duration:55,
+    objectives:'Students will analyze primary sources to identify causes of colonial rebellion.',standards:'CCSS.ELA-LITERACY.RH.6-8.1',
+    blocks:[{type:'Introduction',title:'Document of the Day',duration:8,notes:'Boston Gazette excerpt. "What emotion? Why?"'},
+      {type:'Activity',title:'Primary Source Analysis',duration:15,notes:'Pairs: Stamp Act + colonial response. Use HAPP chart.'},
+      {type:'Discussion',title:'Seminar Prep',duration:10,notes:'Write 1 claim + 1 question for discussion.'},
+      {type:'Discussion',title:'Socratic Seminar',duration:15,notes:'"Were colonists justified?" Inner/outer circle.'},
+      {type:'Assessment',title:'Exit Reflection',duration:7,notes:'"Most significant cause? Defend with evidence."'}]}
+};
+
+function H(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function rb(){
+  const l=document.getElementById('bl'),e=document.getElementById('es');
+  l.innerHTML='';
+  if(!B.length){e.style.display='block';ut();return;}
+  e.style.display='none';
+  B.forEach((b,i)=>{
+    const c=BC[b.type]||BC.Activity,d=document.createElement('div');
+    d.className=`lb ${c.c}`;d.dataset.index=i;
+    d.innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+      <span class="handle" title="Drag"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="5" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="9" cy="19" r="1.2"/><circle cx="15" cy="5" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="15" cy="19" r="1.2"/></svg></span>
+      <span class="bdg ${c.b}" style="font-size:.72rem;flex-shrink:0;">${c.i} ${b.type}</span>
+      <input type="text" value="${H(b.title)}" placeholder="Block title…" style="border:none;box-shadow:none;padding:4px 8px;font-weight:700;font-size:.95rem;flex:1;" onchange="B[${i}].title=this.value"/>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <input type="number" value="${b.duration}" min="1" max="240" style="width:54px;padding:4px 6px;font-weight:700;font-size:.9rem;text-align:center;" onchange="B[${i}].duration=+this.value;ut()"/>
+        <span style="font-size:.78rem;color:var(--muted);font-weight:600;">min</span>
+        <button class="btn-d" style="padding:4px 9px;" onclick="rmb(${i})">×</button>
+      </div></div>
+      <div><button class="btn-g" style="padding:3px 10px;font-size:.78rem;" onclick="tn(this,${i})">📝 Notes${b.notes?' <span style=color:var(--primary)>●</span>':''}</button>
+      <div class="bn ${b.notes?'on':''}" id="n${i}" style="margin-top:8px;"><textarea rows="2" placeholder="Content, resources, differentiation…" style="font-size:.88rem;resize:vertical;" onchange="B[${i}].notes=this.value">${H(b.notes||'')}</textarea></div></div>`;
+    l.appendChild(d);
+  });
+  iSort();ut();
+}
+
+function tn(btn,i){document.getElementById('n'+i).classList.toggle('on');}
+function rmb(i){B.splice(i,1);rb();}
+function ab(t){const c=BC[t];B.push({type:t,title:t,duration:c.d,notes:''});rb();toast(`${c.i} ${t} added`);}
+
+function iSort(){
+  if(SI)SI.destroy();
+  SI=Sortable.create(document.getElementById('bl'),{animation:180,ghostClass:'sortable-ghost',dragClass:'sortable-drag',handle:'.handle',
+    onEnd:e=>{const[m]=B.splice(e.oldIndex,1);B.splice(e.newIndex,0,m);rb();}});
+}
+
+function ut(){
+  const p=B.reduce((s,b)=>s+(b.duration||0),0),tg=parseInt(document.getElementById('ld').value)||60,pct=Math.min(110,Math.round(p/tg*100)),r=tg-p;
+  document.getElementById('tt').textContent=`${p} min`;
+  document.getElementById('tr').textContent=r>=0?`${r} min left`:`${Math.abs(r)} min over ⚠️`;
+  const b=document.getElementById('tb');b.style.width=`${Math.min(100,pct)}%`;
+  b.style.background=pct>100?'var(--danger)':pct>85?'var(--accent)':'var(--primary)';
+}
+document.getElementById('ld').addEventListener('input',ut);
+
+function ltpl(n){
+  const t=TP[n];if(!t)return;
+  if(B.length>0&&!confirm('Replace current blocks?'))return;
+  document.getElementById('lt').value=t.title;document.getElementById('ls').value=t.subject;
+  document.getElementById('lg').value=t.grade;document.getElementById('ld').value=t.duration;
+  document.getElementById('lo').value=t.objectives;document.getElementById('lss').value=t.standards;
+  B=t.blocks.map(b=>({...b}));rb();toast('✅ Template loaded!');
+}
+
+function gm(){return{title:document.getElementById('lt').value||'Untitled',subject:document.getElementById('ls').value,grade:document.getElementById('lg').value,duration:document.getElementById('ld').value,objectives:document.getElementById('lo').value,standards:document.getElementById('lss').value};}
+
+function sav(){
+  const m=gm(),id=CID||Date.now().toString(),l={id,...m,blocks:JSON.parse(JSON.stringify(B)),updatedAt:Date.now()};
+  const x=SL.findIndex(l=>l.id===id);if(x>=0)SL[x]=l;else SL.push(l);
+  CID=id;localStorage.setItem('tp_l',JSON.stringify(SL));toast('💾 Saved!');
+}
+
+function ll(id){
+  const l=SL.find(l=>l.id===id);if(!l)return;CID=id;
+  document.getElementById('lt').value=l.title;document.getElementById('ls').value=l.subject;
+  document.getElementById('lg').value=l.grade;document.getElementById('ld').value=l.duration;
+  document.getElementById('lo').value=l.objectives||'';document.getElementById('lss').value=l.standards||'';
+  B=l.blocks.map(b=>({...b}));rb();sw('builder');toast('📂 Loaded!');
+}
+
+function dl(id){
+  if(!confirm('Delete this lesson?'))return;SL=SL.filter(l=>l.id!==id);
+  localStorage.setItem('tp_l',JSON.stringify(SL));if(CID===id)CID=null;rsl();toast('🗑️ Deleted');
+}
+
+function nl(){CID=null;B=[];['lt','lo','lss'].forEach(id=>document.getElementById(id).value='');rb();}
+
+function rsl(){
+  const el=document.getElementById('sl');
+  if(!SL.length){el.innerHTML='<div style="text-align:center;padding:60px;color:var(--muted);"><div style="font-size:2.5rem;margin-bottom:10px;">📭</div><div style="font-weight:700;">No saved lessons yet</div></div>';return;}
+  el.innerHTML=[...SL].sort((a,b)=>b.updatedAt-a.updatedAt).map(l=>`
+    <div class="clay" style="padding:16px 20px;margin-bottom:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:180px;"><div style="font-weight:800;font-size:1rem;">${H(l.title)}</div>
+        <div style="font-size:.82rem;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="bdg bdg-p">${H(l.subject)}</span><span class="bdg bdg-y">Grade ${H(l.grade)}</span>
+          <span class="bdg bdg-g">${l.duration} min</span><span style="color:var(--muted);font-weight:600;">${(l.blocks||[]).length} blocks</span>
+        </div></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-p" onclick="ll('${l.id}')">📂 Open</button>
+        <button class="btn-g" onclick="ll('${l.id}');setTimeout(xpdf,400);">📄 PDF</button>
+        <button class="btn-d" onclick="dl('${l.id}')">🗑️</button>
+      </div></div>`).join('');
+}
+
+function gws(o=0){const d=new Date(),dy=d.getDay(),df=d.getDate()-dy+(dy===0?-6:1),m=new Date(d.setDate(df+o*7));m.setHours(0,0,0,0);return m;}
+
+function rw(){
+  const s=gws(WO),days=['Monday','Tuesday','Wednesday','Thursday','Friday'],e=new Date(s);e.setDate(e.getDate()+4);
+  document.getElementById('wl').textContent=`${s.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${e.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}`;
+  document.getElementById('wg').innerHTML=days.map((day,i)=>{
+    const d=new Date(s);d.setDate(d.getDate()+i);const k=d.toISOString().split('T')[0];
+    const ls=(WA[k]||[]).map(id=>SL.find(s=>s.id===id)).filter(Boolean);
+    return`<div class="wk-col"><div class="wk-hd">${day}<br><span style="font-weight:500;opacity:.8;font-size:.75rem;">${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></div>
+      <div style="padding:6px;min-height:140px;">${ls.map(l=>`<div class="wk-sl" onclick="ll('${l.id}')">
+        <span>${H(l.subject.split('/')[0].trim())}</span><br><span style="font-size:.75rem;opacity:.8;">${H(l.title.substring(0,22))}${l.title.length>22?'…':''}</span>
+        <button onclick="event.stopPropagation();rfw('${k}','${l.id}')" style="float:right;background:none;border:none;cursor:pointer;color:#EF4444;font-weight:900;font-size:1rem;line-height:1;">×</button></div>`).join('')}</div>
+      <div style="padding:4px 6px;"><select onchange="atd('${k}',this.value);this.value='';"
+        style="font-size:.78rem;padding:5px 8px;border-radius:8px;border:1.5px dashed var(--border);color:var(--muted);cursor:pointer;width:100%;">
+        <option value="">＋ Add lesson…</option>${SL.map(l=>`<option value="${l.id}">${H(l.title)}</option>`).join('')}
+      </select></div></div>`;
+  }).join('');
+}
+
+function atd(k,id){if(!id)return;if(!WA[k])WA[k]=[];if(!WA[k].includes(id)){WA[k].push(id);localStorage.setItem('tp_w',JSON.stringify(WA));rw();}}
+function rfw(k,id){WA[k]=(WA[k]||[]).filter(i=>i!==id);localStorage.setItem('tp_w',JSON.stringify(WA));rw();}
+function pw(){WO--;rw();}function nw(){WO++;rw();}
+
+function sw(tab){
+  ['builder','week','saved'].forEach(t=>{document.getElementById('view-'+t).style.display='none';document.getElementById('tab-'+t).classList.remove('on');});
+  document.getElementById('view-'+tab).style.display='block';document.getElementById('tab-'+tab).classList.add('on');
+  if(tab==='week')rw();if(tab==='saved')rsl();
+}
+
+const BKC={Introduction:'#6C63FF',Activity:'#10B981',Discussion:'#D97706',Assessment:'#F97316',Homework:'#EF4444'};
+function xpdf(){
+  const m=gm();
+  document.getElementById('pt').textContent=m.title;document.getElementById('psub').textContent='Subject: '+m.subject;
+  document.getElementById('pgrd').textContent='Grade: '+m.grade;document.getElementById('pdur').textContent='Duration: '+m.duration+' min';
+  document.getElementById('pobj').textContent=m.objectives||'N/A';document.getElementById('pstd').textContent=m.standards||'N/A';
+  document.getElementById('pblks').innerHTML=B.map(b=>`
+    <div style="margin-bottom:12px;border-left:4px solid ${BKC[b.type]||'#ccc'};padding:10px 14px;background:#FAFAFA;border-radius:0 8px 8px 0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <div style="font-weight:800;font-size:1rem;">${H(b.title)}</div>
+        <div style="font-size:.78rem;color:#6B7280;font-weight:600;background:#fff;padding:2px 10px;border-radius:99px;border:1px solid #E5E7EB;">${b.type} · ${b.duration} min</div>
+      </div>${b.notes?`<div style="font-size:.87rem;color:#374151;white-space:pre-wrap;">${H(b.notes)}</div>`:''}</div>`).join('');
+  const el=document.getElementById('pdft');el.style.display='block';
+  const fn=(m.title||'lesson').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.pdf';
+  html2pdf().set({margin:10,filename:fn,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}})
+    .from(el).save().then(()=>{el.style.display='none';toast('📄 PDF exported!');});
+}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}
+
+rb();
+</script>
+</body>
+</html>
